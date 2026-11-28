@@ -6,6 +6,9 @@
   <title>Ballotle – Wann hörst du auf?</title>
   <meta name="description" content="Ballotle: das tägliche Push-your-Luck-Spiel mit der Lotterie-Urne. Gold verdoppelt, Schwarz nimmt alles. Weiter oder einkassieren?">
   <meta name="theme-color" content="#5a0712">
+  <link rel="alternate" hreflang="de" href="https://ballotle.dicele.io/?lang=de">
+  <link rel="alternate" hreflang="en" href="https://ballotle.dicele.io/?lang=en">
+  <link rel="alternate" hreflang="x-default" href="https://ballotle.dicele.io/">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23f5c518' stroke='%238a5a00' stroke-width='6'/><circle cx='36' cy='34' r='12' fill='%23fff6b0'/></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,14 +22,15 @@
         <h1>Ballotle</h1>
         <div class="sub"><span id="dayNo">#1</span> · <span id="dateLbl"></span> <span id="streak" class="streak"></span></div>
       </div>
-      <div class="acct" id="acct" title="Chip-Konto über alle Tage">
+      <div class="acct" id="acct" data-i18n-title="acct.tip">
         <div class="chips">🪙 <span id="chips">0</span></div>
         <div id="title" class="title">Neuling</div>
       </div>
       <nav class="icons">
-        <button id="btnSound" class="ic" aria-label="Ton an/aus">🔊</button>
-        <button id="btnShop" class="ic" aria-label="Sammlung und Shop">🏆</button>
-        <button id="btnHelp" class="ic" aria-label="Spielregeln">?</button>
+        <button id="btnLang" class="ic lang" data-i18n-aria="aria.lang">EN</button>
+        <button id="btnSound" class="ic" data-i18n-aria="aria.sound">🔊</button>
+        <button id="btnShop" class="ic" data-i18n-aria="aria.shop">🏆</button>
+        <button id="btnHelp" class="ic" data-i18n-aria="aria.help">?</button>
       </nav>
     </header>
 
@@ -39,37 +43,37 @@
 
     <main class="stage">
       <div class="urn-wrap">
-        <canvas id="urn" width="360" height="410" aria-label="Lotterie-Urne"></canvas>
+        <canvas id="urn" width="360" height="410" data-i18n-aria="urn.aria"></canvas>
         <div id="reveal" class="reveal"></div>
         <div id="announce" class="announce" aria-live="polite"></div>
       </div>
-      <div class="tray" id="tray" aria-label="Gezogene Kugeln"></div>
-      <div class="counts" id="counts" aria-label="Kugeln in der Urne"></div>
+      <div class="tray" id="tray" data-i18n-aria="tray.aria" data-i18n-attr="data-empty:tray.empty"></div>
+      <div class="counts" id="counts" data-i18n-aria="counts.aria"></div>
     </main>
 
     <section class="hud">
       <div class="pot" id="potBox">
-        <div class="pot-label">Topf</div>
+        <div class="pot-label" data-i18n="pot">Topf</div>
         <div class="pot-val"><span id="pot">10</span></div>
         <div class="mult" id="mult">x1</div>
         <div class="pot-extra" id="potExtra"></div>
       </div>
       <div class="helpbox" id="helpBox">
         <div class="risk">
-          <div class="risk-lbl" title="Wahrscheinlichkeit, dass die nächste Ziehung deinen Topf kostet">Bust-Risiko <b id="riskVal">–</b></div>
+          <div class="risk-lbl" data-i18n-title="risk.tip"><span data-i18n="risk.label">Bust-Risiko</span> <b id="riskVal">–</b></div>
           <div class="risk-bar"><i id="riskFill"></i></div>
         </div>
         <div class="ev" id="evLine"></div>
-        <div class="pro-hint">🧠 Profi-Modus: keine Hilfe, +25 %</div>
+        <div class="pro-hint" data-i18n="pro.hint">🧠 Profi-Modus: keine Hilfe, +25 %</div>
       </div>
     </section>
 
     <div class="actions">
-      <button id="btnDraw" class="btn draw">ZIEHEN<small></small></button>
-      <button id="btnCash" class="btn cash">EINKASSIEREN<small>🪙 <span id="cashAmt">10</span></small></button>
+      <button id="btnDraw" class="btn draw"><span data-i18n="btn.draw">ZIEHEN</span><small></small></button>
+      <button id="btnCash" class="btn cash"><span data-i18n="btn.cash">EINKASSIEREN</span><small>🪙 <span id="cashAmt">10</span></small></button>
     </div>
-    <label class="pro" id="proWrap"><input type="checkbox" id="proToggle"><span class="sw"></span> Profi-Modus <small>ohne Risikoanzeige · +25 % Chips</small></label>
-    <footer class="foot">Kein Echtgeld · keine Anmeldung · <a href="https://playle.io" target="_blank" rel="noopener">playle.io</a> · <a href="https://dicele.io" target="_blank" rel="noopener">dicele.io</a></footer>
+    <label class="pro" id="proWrap"><input type="checkbox" id="proToggle"><span class="sw"></span> <span data-i18n="pro.label">Profi-Modus</span> <small data-i18n="pro.small">ohne Risikoanzeige · +25 % Chips</small></label>
+    <footer class="foot"><span data-i18n="foot">Kein Echtgeld · keine Anmeldung</span> · <a href="https://playle.io" target="_blank" rel="noopener">playle.io</a> · <a href="https://dicele.io" target="_blank" rel="noopener">dicele.io</a></footer>
   </div>
 
   <canvas id="fx" aria-hidden="true"></canvas>
@@ -77,6 +81,7 @@
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
   <div id="toasts"></div>
 
+  <script src="js/i18n.js"></script>
   <script src="js/logic.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/fx.js"></script>

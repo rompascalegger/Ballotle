@@ -6,7 +6,14 @@ Reines HTML/CSS/JS ohne Build, Spielstand im `localStorage`, läuft auf GitHub P
 Lokal starten: `python -m http.server 8765` → http://localhost:8765
 Testdatum (eigener Spielstand, zählt nicht): `?date=2026-12-04`
 
+## Sprachen (DE / EN)
+- Automatisch nach Browsersprache (Deutsch → DE, sonst EN), Umschalter oben rechts.
+- Direkte Links: `?lang=de` bzw. `?lang=en` (die Wahl wird gespeichert).
+- Alle Texte liegen in `js/i18n.js`; Kugeln, Modifikatoren, Abzeichen und Shop haben
+  ihre deutschen Texte in den Daten (`logic.js` / `main.js`) als Fallback.
+
 ## Dateien
+- `js/i18n.js` – Wörterbuch DE/EN, Spracherkennung
 - `js/logic.js` – Regeln, Seed-RNG (mulberry32), exakter Erwartungswert, Mathe-Linie, Tagesmodifikatoren
 - `js/urn.js` – Glasurne als Canvas mit Kugelphysik, Skins/Urnen-Designs
 - `js/audio.js` – Chiptune-Sounds per WebAudio (Trommelwirbel, Ansager, Herzschlag …)

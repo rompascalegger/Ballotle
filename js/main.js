@@ -3,8 +3,16 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const fmt = (n) => Math.round(n).toLocaleString('de-CH');
-  const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString('de-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const { tr, locale } = I18N;
+  const fmt = (n) => Math.round(n).toLocaleString(locale);
+  const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  // Übersetzte Namen/Beschreibungen (DE-Text aus den Daten als Fallback)
+  const ballName = (t) => I18N.name('ball', t, BL.BALL[t].name);
+  const ballDesc = (t) => I18N.desc('ball', t, BL.BALL[t].desc);
+  const modName = (m) => I18N.name('mod', m.id, m.name);
+  const modDesc = (m) => I18N.desc('mod', m.id, m.desc);
+  const itemName = (kind, it) => I18N.name(kind, it.id, it.name);
+  const itemDesc = (kind, it) => I18N.desc(kind, it.id, it.desc);
   const sign = (n) => (n >= 0 ? '+' : '−') + fmt1(Math.abs(n));
   const pct = (p) => Math.round(p * 100) + ' %';
 
@@ -63,19 +71,17 @@
     { id: 'messing', name: 'Messing', cost: 400, desc: 'Genieteter Messingring, warmes Glas.' },
     { id: 'mitternacht', name: 'Mitternacht', cost: 1000, desc: 'Neon-Ring, dunkles Glas.' },
   ];
-  const BALL_LABEL = { G: 'GOLD ×2', S: 'SILBER +5', B: 'SCHWARZ', R: 'REGENBOGEN', I: 'EIS', L: 'BLITZ', F: 'NEBEL' };
-  const GOLD_WORDS = { 2: 'DOPPELT!', 4: 'VIERFACH!', 8: 'ACHTFACH!', 16: 'SECHZEHNFACH!', 32: 'MUTPROBE!', 64: 'WAHNSINN!', 128: 'LEGENDÄR!' };
 
   function title() {
     const s = save.stats;
-    if (save.chips >= 10000) return 'Urnen-Legende';
-    if (s.mathPerfect >= 5) return 'Mathe-Genie';
-    if (s.decisions >= 15 && s.correct / s.decisions >= 0.85) return 'Eiskalter Rechner';
-    if (s.x32 >= 3) return 'Draufgänger';
-    if (s.luckySaves >= 5) return 'Glückspilz';
-    if (s.cashes >= 6 && s.cashMultSum / s.cashes < 3) return 'Vorsichtige Seele';
-    if (s.rounds >= 9) return 'Stammspieler';
-    return 'Neuling';
+    if (save.chips >= 10000) return tr('title.legend');
+    if (s.mathPerfect >= 5) return tr('title.genius');
+    if (s.decisions >= 15 && s.correct / s.decisions >= 0.85) return tr('title.cold');
+    if (s.x32 >= 3) return tr('title.daredevil');
+    if (s.luckySaves >= 5) return tr('title.lucky');
+    if (s.cashes >= 6 && s.cashMultSum / s.cashes < 3) return tr('title.careful');
+    if (s.rounds >= 9) return tr('title.regular');
+    return tr('title.rookie');
   }
 
   // ---------- Urne ----------
@@ -119,8 +125,8 @@
     $('proToggle').checked = R.rec.pro;
     renderAll();
     if (fresh) {
-      announce('RUNDE ' + (i + 1), 'round');
-      SFX.announce('Runde ' + (i + 1), 260);
+      announce(tr('round', { n: i + 1 }), 'round');
+      SFX.announce(tr('round', { n: i + 1 }), 260);
     }
   }
 
@@ -152,13 +158,13 @@
       const c = document.createElement('div');
       c.className = 'cnt' + (n === 0 ? ' zero' : '');
       c.dataset.t = t;
-      c.title = BL.BALL[t].name + ': ' + BL.BALL[t].desc;
+      c.title = ballName(t) + ': ' + ballDesc(t);
       c.innerHTML = `<i class="mini" style="background:${ballCSS(t)}"></i><b>${n}</b>`;
       el.appendChild(c);
     }
     if (f) {
       const c = document.createElement('div');
-      c.className = 'cnt fogc'; c.title = 'Kugeln im Nebel';
+      c.className = 'cnt fogc'; c.title = tr('fogBalls');
       c.innerHTML = `<i class="mini" style="background:${ballCSS('H')}"></i><b>${f.hiddenTotal}</b>`;
       el.appendChild(c);
     }
@@ -171,8 +177,8 @@
     if (!vis) { $('pot').textContent = fmt(st.pot); shownPot = st.pot; }
     $('mult').textContent = BL.fmtMult(st.pot);
     const extra = [];
-    if (st.shields) extra.push(`<span class="tag shield" title="Schild gegen die nächste schwarze Kugel">🌈 Schild${st.shields > 1 ? ' ×' + st.shields : ''}</span>`);
-    if (st.floor) extra.push(`<span class="tag ice" title="Dieser Teil ist sicher, auch bei Bust">🧊 ${fmt(st.floor)} sicher</span>`);
+    if (st.shields) extra.push(`<span class="tag shield" title="${tr('shield.tip')}">${tr('shield')}${st.shields > 1 ? ' ×' + st.shields : ''}</span>`);
+    if (st.floor) extra.push(`<span class="tag ice" title="${tr('safe.tip')}">${tr('safe', { n: fmt(st.floor) })}</span>`);
     $('potExtra').innerHTML = extra.join('');
     $('potBox').classList.toggle('frost', st.floor > 0);
     const m = st.pot / BL.CFG.startPot;
@@ -193,8 +199,8 @@
       $('riskFill').style.width = Math.min(100, a.pBust * 100 * 1.6) + '%';
       $('riskFill').style.background = a.pBust < 0.15 ? 'var(--ok)' : a.pBust < 0.3 ? 'var(--warn)' : 'var(--bad)';
       const ev = $('evLine');
-      ev.innerHTML = `Erwartungswert: <b>${f ? '≈ ' : ''}${sign(a.gain)} Chips</b>`;
-      ev.title = 'Erwarteter Gewinn, wenn du jetzt ziehst' + (f ? ' (Schätzung: Nebel verdeckt die halbe Urne)' : '');
+      ev.innerHTML = tr('ev', { v: (f ? '≈ ' : '') + sign(a.gain) });
+      ev.title = tr('ev.tip') + (f ? tr('ev.tipFog') : '');
       ev.className = 'ev ' + (a.gain > 0 ? 'pos' : 'neg');
       document.body.style.setProperty('--risk', Math.min(1, real.pBust * 2.2).toFixed(3));
       // Herzschlag, wenn viel auf dem Spiel steht
@@ -209,16 +215,17 @@
     $('proToggle').disabled = busy || done || (R && R.rec.actions > 0);
     $('proWrap').classList.toggle('locked', $('proToggle').disabled);
     const left = R ? BL.total(R.counts) : 0;
-    $('btnDraw').querySelector('small').textContent = done ? '' : (pro || !a ? left + ' Kugeln' : 'Risiko ' + pct(a.pBust));
+    $('btnDraw').querySelector('small').textContent = done ? '' : (pro || !a ? tr('ballsLeft', { n: left }) : tr('riskShort', { p: pct(a.pBust) }));
   }
 
   function renderHeader() {
     $('dayNo').textContent = '#' + setup.num;
     const d = BL.parseKey(TODAY);
-    $('dateLbl').textContent = d.toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' });
+    $('dateLbl').textContent = d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
     $('modIc').textContent = setup.mod.icon;
-    $('modName').textContent = 'Heute: ' + setup.mod.name;
-    $('modDesc').textContent = setup.mod.desc;
+    $('modName').textContent = tr('today', { m: modName(setup.mod) });
+    $('modDesc').textContent = modDesc(setup.mod);
+    $('btnLang').textContent = I18N.other.toUpperCase();
     $('chips').textContent = fmt(save.chips);
     $('title').textContent = title();
     $('btnSound').textContent = save.settings.sound ? '🔊' : '🔇';
@@ -232,7 +239,7 @@
     const t = ev === 'Bshield' ? 'B' : ev;
     b.className = 'tb' + (animate ? ' pop' : '') + (ev === 'Bshield' ? ' shielded' : '');
     b.style.background = ballCSS(t);
-    b.title = BL.BALL[t].name;
+    b.title = ballName(t);
     $('tray').appendChild(b);
     $('tray').scrollLeft = 1e6;
   }
@@ -348,7 +355,7 @@
       case 'G': {
         R.goldStreak++;
         const m = b.pot / BL.CFG.startPot;
-        const word = GOLD_WORDS[m] || (m > 128 ? 'LEGENDÄR!' : 'GOLD!');
+        const word = [2, 4, 8, 16, 32, 64, 128].includes(m) ? tr('gw.' + m) : m > 128 ? tr('gw.128') : tr('gw.gold');
         reveal('G', BL.fmtMult(b.pot));
         $('mult').textContent = BL.fmtMult(b.pot);
         SFX.gold(R.goldStreak);
@@ -371,47 +378,47 @@
         await animatePot(b.pot, 300);
         break;
       case 'R':
-        reveal('R', 'SCHILD!');
+        reveal('R', tr('fx.shield'));
         SFX.rainbow();
         FX.rainbow(cup.x, cup.y, 48);
-        announce('SCHILD!', 'rainbow');
+        announce(tr('fx.shield'), 'rainbow');
         break;
       case 'I':
-        reveal('I', 'EIS!');
+        reveal('I', tr('fx.ice'));
         SFX.ice();
         FX.snow(pc.x, pc.y, 50);
-        announce('EINGEFROREN!', 'ice');
-        FX.float('🧊 ' + fmt(Math.floor(prev.pot / 2)) + ' sicher', pc.x, pc.y - 30, 'ice');
+        announce(tr('fx.frozen'), 'ice');
+        FX.float(tr('safe', { n: fmt(Math.floor(prev.pot / 2)) }), pc.x, pc.y - 30, 'ice');
         break;
       case 'L':
-        reveal('L', 'BLITZ!');
+        reveal('L', tr('fx.bolt'));
         SFX.lightning();
         FX.flash('rgba(255,255,255,.8)');
         FX.shake(1.2);
         urn.doFlash('255,255,255', 1);
-        announce('BLITZ! 2 KUGELN!', 'bolt');
+        announce(tr('fx.bolt2'), 'bolt');
         await wait(350);
         break;
       case 'F':
-        reveal('F', 'NEBEL!');
+        reveal('F', tr('fx.fog'));
         SFX.fog();
-        announce('NEBEL!', 'fog');
+        announce(tr('fx.fog'), 'fog');
         break;
       case 'Bshield':
-        reveal('B', 'GERETTET!');
+        reveal('B', tr('fx.saved'));
         SFX.shield();
         FX.shards(cup.x, cup.y, 26);
         FX.rainbow(pc.x, pc.y, 30);
         FX.shake(0.8);
-        announce('GERETTET!', 'rainbow');
+        announce(tr('fx.saved'), 'rainbow');
         if (!save.badges.saved) unlock('saved');
         save.stats.shieldSaves++;
         break;
       case 'B':
-        reveal('B', 'SCHWARZ');
+        reveal('B', tr('fx.black'));
         break;
     }
-    if (b.nearMiss && b.ev !== 'B') setTimeout(() => FX.float('Puh – knapp!', uc.x, uc.y - 40, 'near'), 300);
+    if (b.nearMiss && b.ev !== 'B') setTimeout(() => FX.float(tr('fx.near'), uc.x, uc.y - 40, 'near'), 300);
     if (b.pot > R.maxPot) R.maxPot = b.pot;
     if (R.maxPot >= 320 && !R.rec.hit32) { R.rec.hit32 = true; save.stats.x32++; if (!save.badges.brave) unlock('brave'); }
     if (R.maxPot >= 1000 && !save.badges.jackpot) unlock('jackpot');
@@ -422,7 +429,7 @@
 
   let greedShown = false;
   async function greed(n) {
-    if (!greedShown) { greedShown = true; setTimeout(() => announce('DIE URNE WIRD GIERIG…', 'greed'), 150); }
+    if (!greedShown) { greedShown = true; setTimeout(() => announce(tr('fx.greedy'), 'greed'), 150); }
     const ub = $('urn').getBoundingClientRect();
     for (let i = 0; i < n; i++) {
       urn.dropIn('B', 0);
@@ -444,11 +451,11 @@
     FX.shards(pc.x, pc.y, 60);
     urn.doFlash('255,30,30', 1);
     $('potBox').classList.add('busted');
-    announce('BUST!', 'bust');
+    announce(tr('fx.bust'), 'bust');
     if (navigator.vibrate) navigator.vibrate([80, 40, 160]);
     await wait(900);
     if (R.st.pot > 0) {
-      FX.float('🧊 ' + fmt(R.st.pot) + ' gerettet', pc.x, pc.y - 20, 'ice');
+      FX.float(tr('fx.iceSaved', { n: fmt(R.st.pot) }), pc.x, pc.y - 20, 'ice');
       if (!save.badges.icecold) unlock('icecold');
     }
     $('pot').textContent = fmt(R.st.pot);
@@ -469,8 +476,8 @@
     SFX.cash(m >= 8);
     FX.coins(pc.x, pc.y, Math.min(70, 12 + Math.round(Math.log2(m + 1) * 10)), target);
     if (m >= 8) FX.confetti(Math.min(160, 40 + m * 3));
-    announce(m >= 16 ? 'GROSSER FANG!' : 'EINGESACKT!', 'cash');
-    SFX.announce('Eingesackt', 340);
+    announce(m >= 16 ? tr('fx.bigCatch') : tr('fx.bagged'), 'cash');
+    SFX.announce(tr('fx.bagged'), 340);
     if (navigator.vibrate) navigator.vibrate(40);
     $('potBox').classList.add('cashed');
     await endRound('cash');
@@ -544,7 +551,7 @@
     save.badges[id] = TODAY; persist();
     const b = BADGES.find((x) => x.id === id);
     if (!b) return;
-    toast(`<span class="ti">${b.icon}</span><div><b>Abzeichen: ${b.name}</b><small>${b.desc}</small></div>`);
+    toast(`<span class="ti">${b.icon}</span><div><b>${tr('badge.toast', { n: itemName('badge', b) })}</b><small>${itemDesc('badge', b)}</small></div>`);
     setTimeout(() => SFX.badge(), 200);
   }
   function toast(html) {
@@ -566,7 +573,7 @@
 
   const ballsHTML = (list, cls) => list.map((ev) => {
     const t = ev === 'Bshield' ? 'B' : ev;
-    return `<i class="mini ${cls || ''} ${ev === 'Bshield' ? 'shielded' : ''}" style="background:${ballCSS(t)}" title="${BL.BALL[t].name}"></i>`;
+    return `<i class="mini ${cls || ''} ${ev === 'Bshield' ? 'shielded' : ''}" style="background:${ballCSS(t)}" title="${ballName(t)}"></i>`;
   }).join('');
 
   function chartSVG(player, math, luck) {
@@ -586,7 +593,7 @@
     grid += `<line x1="${L}" x2="${W - 6}" y1="${H - B}" y2="${H - B}" class="gl bustl"/><text x="${L - 4}" y="${H - B + 3}" class="gt">💥</text>`;
     const dots = (arr, cls, off) => arr.map((v, i) => `<circle cx="${X(i + (off || 0))}" cy="${Y(v)}" r="${v <= 0 ? 4.5 : 3}" class="${cls}${v <= 0 ? ' bd' : ''}"/>`).join('');
     const luckOff = luck ? player.length - 1 : 0;
-    return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Verlauf: Du, Mathe-Linie, Glücks-Linie">
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${tr('chart.aria')}">
       ${grid}
       <path d="${path(math)}" class="ln math"/>${dots(math, 'dt math')}
       ${luck ? `<path d="${path(luck, luckOff)}" class="ln luck"/>${dots(luck.slice(1), 'dt luck', luckOff + 1)}` : ''}
@@ -613,38 +620,38 @@
     const mathN = math.steps.length;
     const n = rec.actions;
     let verdict = '', vcls = '';
-    const mathPotTxt = math.bust ? 'gebustet' : 'bei ' + BL.fmtMult(math.final) + ' kassiert';
+    const mathPotTxt = math.bust ? tr('math.bust') : tr('math.cash', { m: BL.fmtMult(math.final) });
     if (rec.end === 'cash') {
-      if (rec.perfect) { verdict = '<b>Mathe-perfekt!</b> Genau hier hätte auch die Mathematikerin gestoppt: Der Erwartungswert der nächsten Ziehung war negativ.'; vcls = 'good'; }
+      if (rec.perfect) { verdict = tr('v.perfect'); vcls = 'good'; }
       else if (n < mathN) {
         const g = rec.decisions[rec.decisions.length - 1].gain;
-        verdict = `<b>Mathematisch zu früh.</b> Weiterziehen hätte im Schnitt <b>${sign(g)} Chips</b> gebracht. Die Mathematikerin hätte weitergezogen und ${mathPotTxt}.`;
+        verdict = tr('v.early', { g: sign(g), math: mathPotTxt });
         vcls = 'meh';
       } else {
-        verdict = `<b>Glück gehabt!</b> Du hast über den Mathe-Stopp hinaus gezogen (ab Ziehung ${mathN + 1} war der Erwartungswert negativ) und es ging gut. Die Mathematikerin hätte ${mathPotTxt}.`;
+        verdict = tr('v.lucky', { n: mathN + 1, math: mathPotTxt });
         vcls = 'lucky';
       }
     } else {
-      if (n <= mathN) { verdict = '<b>Pech, kein Fehler.</b> Jede deiner Ziehungen hatte einen positiven Erwartungswert. Auch die Mathematikerin hätte gezogen und wäre hier gebustet.'; vcls = 'unlucky'; }
+      if (n <= mathN) { verdict = tr('v.unlucky'); vcls = 'unlucky'; }
       else {
         const bad = rec.decisions[mathN];
-        verdict = `<b>Fehler, nicht Pech.</b> Ab Ziehung ${mathN + 1} war der Erwartungswert negativ (${sign(bad ? bad.gain : 0)} Chips). Die Mathematikerin hätte ${mathPotTxt}.`;
+        verdict = tr('v.mistake', { n: mathN + 1, g: sign(bad ? bad.gain : 0), math: mathPotTxt });
         vcls = 'bad';
       }
     }
     const isLast = roundIndex() >= BL.CFG.rounds;
     const head = rec.end === 'cash'
-      ? `<div class="ev-head cash"><span class="kicker">Runde ${r.i + 1} · Eingekassiert</span><div class="big">+${fmt(rec.score)}</div><small>${BL.fmtMult(rec.pot)}${rec.pro ? ' · Profi-Bonus +25 %' : ''}</small></div>`
-      : `<div class="ev-head bust"><span class="kicker">Runde ${r.i + 1} · Bust</span><div class="big">💥 ${rec.score ? '+' + fmt(rec.score) : '0'}</div><small>${rec.score ? 'Das Eis hat ' + fmt(rec.pot) + ' Chips gerettet' : 'Die schwarze Kugel hat alles genommen'}</small></div>`;
+      ? `<div class="ev-head cash"><span class="kicker">${tr('h.cash', { n: r.i + 1 })}</span><div class="big">+${fmt(rec.score)}</div><small>${BL.fmtMult(rec.pot)}${rec.pro ? tr('h.proBonus') : ''}</small></div>`
+      : `<div class="ev-head bust"><span class="kicker">${tr('h.bust', { n: r.i + 1 })}</span><div class="big">💥 ${rec.score ? '+' + fmt(rec.score) : '0'}</div><small>${rec.score ? tr('h.iceRescued', { n: fmt(rec.pot) }) : tr('h.allGone')}</small></div>`;
     const html = `
       ${head}
       <div class="seq">${ballsHTML(rec.balls)}</div>
       ${chartSVG(pLine, mLine, lLine)}
-      <div class="legend"><span class="lg you">Du</span><span class="lg math">Mathe-Linie</span>${lLine ? '<span class="lg luck">Glücks-Linie</span>' : ''}</div>
+      <div class="legend"><span class="lg you">${tr('lg.you')}</span><span class="lg math">${tr('lg.math')}</span>${lLine ? `<span class="lg luck">${tr('lg.luck')}</span>` : ''}</div>
       <p class="verdict ${vcls}">${verdict}</p>
-      ${luck ? `<div class="whatif"><div class="wi-title">Was wäre gewesen, wenn du weitergezogen hättest?</div><div class="wi-row" id="wiRow"></div><div class="wi-msg" id="wiMsg"></div></div>` : ''}
-      <div class="decisions">🎯 ${rec.correct}/${rec.decisions.length} Entscheidungen mathematisch richtig</div>
-      <button class="btn primary" id="btnNext">${isLast ? 'Tagesauswertung' : 'Nächste Runde (' + (r.i + 2) + '/3)'} →</button>`;
+      ${luck ? `<div class="whatif"><div class="wi-title">${tr('wi.title')}</div><div class="wi-row" id="wiRow"></div><div class="wi-msg" id="wiMsg"></div></div>` : ''}
+      <div class="decisions">${tr('decisions', { c: rec.correct, n: rec.decisions.length })}</div>
+      <button class="btn primary" id="btnNext">${isLast ? tr('btn.day') : tr('btn.next', { n: r.i + 2 })} →</button>`;
     openModal(html, 'eval');
     $('btnNext').onclick = () => {
       SFX.click(); closeModal();
@@ -672,10 +679,10 @@
     }
     await wait(300);
     if (!msg.isConnected) return;
-    if (bust && list.length && list[0].pot < 0) msg.innerHTML = '😮‍💨 <b>Puh!</b> Die nächste Kugel wäre schwarz gewesen.';
-    else if (bust && maxPot > cashed) msg.innerHTML = `Du hättest bis <b>${BL.fmtMult(maxPot)}</b> kommen können – danach wäre die Urne zugeschnappt.`;
-    else if (bust) msg.innerHTML = 'Weiterziehen hätte nichts mehr gebracht.';
-    else msg.innerHTML = `Die Urne war gnädig: bis <b>${BL.fmtMult(maxPot)}</b> ohne Bust.`;
+    if (bust && list.length && list[0].pot < 0) msg.innerHTML = tr('wi.phew');
+    else if (bust && maxPot > cashed) msg.innerHTML = tr('wi.could', { m: BL.fmtMult(maxPot) });
+    else if (bust) msg.innerHTML = tr('wi.nothing');
+    else msg.innerHTML = tr('wi.merciful', { m: BL.fmtMult(maxPot) });
   }
 
   function shareText() {
@@ -693,19 +700,19 @@
     const mathDay = d.mathScore != null ? d.mathScore : d.rounds.reduce((a, r) => a + (r.math && !r.math.bust ? r.math.pot : 0), 0);
     const rows = d.rounds.map((r, i) => `
       <div class="drow ${r.end}"><span class="dn">${i + 1}</span><span class="dm">${r.end === 'bust' ? '💥' : BL.fmtMult(r.pot)}</span><span class="db">${ballsHTML(r.balls || [])}</span><b class="ds">${fmt(r.score || 0)}</b></div>`).join('');
-    const cmp = d.score > mathDay ? '🏅 Du hast die Mathematikerin geschlagen!' : d.score === mathDay ? '🤝 Gleichstand mit der Mathematikerin.' : '👩‍🏫 Die Mathematikerin lag heute vorne.';
+    const cmp = d.score > mathDay ? tr('cmp.win') : d.score === mathDay ? tr('cmp.tie') : tr('cmp.lose');
     const html = `
-      <div class="ev-head day"><span class="kicker">Ballotle #${setup.num} · Tageswertung</span><div class="big" id="dayScore">0</div><small>Chips heute · Konto: ${fmt(save.chips)}</small></div>
+      <div class="ev-head day"><span class="kicker">${tr('day.kicker', { n: setup.num })}</span><div class="big" id="dayScore">0</div><small>${tr('day.sub', { c: fmt(save.chips) })}</small></div>
       <div class="drows">${rows}</div>
-      <p class="verdict">${cmp} <small>(Mathe-Linie: ${fmt(mathDay)})</small></p>
+      <p class="verdict">${cmp} <small>${tr('day.mathline', { n: fmt(mathDay) })}</small></p>
       <pre class="share" id="shareTxt">${shareText()}</pre>
-      <button class="btn primary" id="btnShare">📋 Ergebnis teilen</button>
+      <button class="btn primary" id="btnShare">${tr('share')}</button>
       <div class="tomorrow">
-        <div>Nächste Urne in <b id="countdown">--:--:--</b></div>
-        <div class="teaser">Morgen: ${tomorrow.mod.icon} <b>${tomorrow.mod.name}</b></div>
-        ${save.streak.days > 1 ? `<div class="streakline">🔥 ${save.streak.days} Tage in Folge</div>` : ''}
+        <div>${tr('nextUrn')} <b id="countdown">--:--:--</b></div>
+        <div class="teaser">${tr('tomorrow')} ${tomorrow.mod.icon} <b>${modName(tomorrow.mod)}</b></div>
+        ${save.streak.days > 1 ? `<div class="streakline">${tr('streakDays', { n: save.streak.days })}</div>` : ''}
       </div>
-      <div class="row2"><button class="btn ghost" id="btnColl">🏆 Sammlung & Shop</button><button class="btn ghost" id="btnClose">Schliessen</button></div>`;
+      <div class="row2"><button class="btn ghost" id="btnColl">${tr('collShop')}</button><button class="btn ghost" id="btnClose">${tr('close')}</button></div>`;
     openModal(html, 'day');
     // Zähler hochzählen
     const el = $('dayScore'); const t0 = performance.now(); const to = d.score;
@@ -716,7 +723,7 @@
       const txt = shareText();
       try {
         if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ text: txt });
-        else { await navigator.clipboard.writeText(txt); toast('<span class="ti">📋</span><div><b>Kopiert!</b><small>Ab damit in den Gruppenchat.</small></div>'); }
+        else { await navigator.clipboard.writeText(txt); toast(`<span class="ti">📋</span><div><b>${tr('copied')}</b><small>${tr('copied.sub')}</small></div>`); }
       } catch (e) { /* abgebrochen */ }
     };
     $('btnColl').onclick = () => { SFX.click(); showCollection(); };
@@ -738,28 +745,28 @@
     const s = save.stats;
     let body = '';
     if (tab === 'badges') {
-      body = `<div class="badges">${BADGES.map((b) => `<div class="badge ${save.badges[b.id] ? 'on' : ''}"><span>${save.badges[b.id] ? b.icon : '🔒'}</span><b>${b.name}</b><small>${b.desc}</small></div>`).join('')}</div>
+      body = `<div class="badges">${BADGES.map((b) => `<div class="badge ${save.badges[b.id] ? 'on' : ''}"><span>${save.badges[b.id] ? b.icon : '🔒'}</span><b>${itemName('badge', b)}</b><small>${itemDesc('badge', b)}</small></div>`).join('')}</div>
       <div class="stats">
-        <div><b>${s.rounds}</b><small>Runden</small></div>
-        <div><b>${s.rounds ? Math.round((100 * s.busts) / s.rounds) : 0} %</b><small>Bust-Quote</small></div>
-        <div><b>${s.decisions ? Math.round((100 * s.correct) / s.decisions) : 0} %</b><small>Mathe-richtig</small></div>
-        <div><b>${BL.fmtMult(s.bestPot || 10)}</b><small>Bester Topf</small></div>
-        <div><b>${fmt(s.bestDay)}</b><small>Bester Tag</small></div>
-        <div><b>${s.mathPerfect}</b><small>Mathe-perfekt</small></div>
+        <div><b>${s.rounds}</b><small>${tr('st.rounds')}</small></div>
+        <div><b>${s.rounds ? Math.round((100 * s.busts) / s.rounds) : 0} %</b><small>${tr('st.bust')}</small></div>
+        <div><b>${s.decisions ? Math.round((100 * s.correct) / s.decisions) : 0} %</b><small>${tr('st.correct')}</small></div>
+        <div><b>${BL.fmtMult(s.bestPot || 10)}</b><small>${tr('st.bestPot')}</small></div>
+        <div><b>${fmt(s.bestDay)}</b><small>${tr('st.bestDay')}</small></div>
+        <div><b>${s.mathPerfect}</b><small>${tr('st.perfect')}</small></div>
       </div>`;
     } else {
       const list = tab === 'skin' ? SKINS : URNS;
       body = `<div class="shop">${list.map((it) => {
         const owned = save.owned[tab].includes(it.id), eq = save.equip[tab] === it.id;
-        const btn = eq ? '<span class="eq">✓ Aktiv</span>' : owned ? `<button class="btn small" data-eq="${it.id}">Benutzen</button>` : `<button class="btn small buy" data-buy="${it.id}" ${save.chips < it.cost ? 'disabled' : ''}>🪙 ${fmt(it.cost)}</button>`;
-        return `<div class="item ${eq ? 'eqd' : ''}"><div class="prev prev-${tab}-${it.id}">${tab === 'skin' ? ['G', 'S', 'B', 'R'].map((t) => `<i class="mini sk-${it.id}" style="background:${ballCSS(t)}"></i>`).join('') : '<i class="urnprev"></i>'}</div><div class="it-t"><b>${it.name}</b><small>${it.desc}</small></div>${btn}</div>`;
-      }).join('')}</div><p class="note">Nur mit Spiel-Chips. Kein Echtgeld, keine Käufe.</p>`;
+        const btn = eq ? `<span class="eq">${tr('active')}</span>` : owned ? `<button class="btn small" data-eq="${it.id}">${tr('use')}</button>` : `<button class="btn small buy" data-buy="${it.id}" ${save.chips < it.cost ? 'disabled' : ''}>🪙 ${fmt(it.cost)}</button>`;
+        return `<div class="item ${eq ? 'eqd' : ''}"><div class="prev prev-${tab}-${it.id}">${tab === 'skin' ? ['G', 'S', 'B', 'R'].map((t) => `<i class="mini sk-${it.id}" style="background:${ballCSS(t)}"></i>`).join('') : '<i class="urnprev"></i>'}</div><div class="it-t"><b>${itemName(tab, it)}</b><small>${itemDesc(tab, it)}</small></div>${btn}</div>`;
+      }).join('')}</div><p class="note">${tr('shop.note')}</p>`;
     }
     openModal(`
-      <div class="ev-head"><span class="kicker">${title()}</span><div class="big">🪙 ${fmt(save.chips)}</div><small>Chip-Konto</small></div>
-      <div class="tabs"><button data-tab="badges" class="${tab === 'badges' ? 'on' : ''}">Abzeichen</button><button data-tab="skin" class="${tab === 'skin' ? 'on' : ''}">Kugel-Skins</button><button data-tab="urn" class="${tab === 'urn' ? 'on' : ''}">Urnen</button></div>
+      <div class="ev-head"><span class="kicker">${title()}</span><div class="big">🪙 ${fmt(save.chips)}</div><small>${tr('account')}</small></div>
+      <div class="tabs"><button data-tab="badges" class="${tab === 'badges' ? 'on' : ''}">${tr('tab.badges')}</button><button data-tab="skin" class="${tab === 'skin' ? 'on' : ''}">${tr('tab.skin')}</button><button data-tab="urn" class="${tab === 'urn' ? 'on' : ''}">${tr('tab.urn')}</button></div>
       ${body}
-      <button class="btn ghost" id="btnClose">Schliessen</button>`, 'coll');
+      <button class="btn ghost" id="btnClose">${tr('close')}</button>`, 'coll');
     $('modalCard').querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { SFX.click(); showCollection(b.dataset.tab); }));
     $('modalCard').querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => {
       const it = (tab === 'skin' ? SKINS : URNS).find((x) => x.id === b.dataset.buy);
@@ -775,16 +782,17 @@
   function applyEquip() { urn.setSkin(save.equip.skin); urn.setTheme(save.equip.urn); document.body.dataset.urn = save.equip.urn; }
 
   function showHelp() {
-    const leg = BL.TYPES.map((t) => `<div class="lgd"><i class="mini" style="background:${ballCSS(t)}"></i><b>${BL.BALL[t].name}</b><span>${BL.BALL[t].desc}</span></div>`).join('');
+    const leg = BL.TYPES.map((t) => `<div class="lgd"><i class="mini" style="background:${ballCSS(t)}"></i><b>${ballName(t)}</b><span>${ballDesc(t)}</span></div>`).join('');
+    const greedTxt = setup.greed === 1 ? tr('help.greed1') : tr('help.greedN', { n: setup.greed });
     openModal(`
-      <div class="ev-head"><span class="kicker">So geht's</span><div class="big title-font">Wann hörst du auf?</div></div>
-      <p>Jeden Tag gibt es <b>eine Urne für alle</b> und <b>3 Runden</b>. Dein Topf startet mit <b>10 Chips</b>. Zieh Kugel um Kugel – oder <b>kassier ein</b>, bevor die schwarze kommt.</p>
+      <div class="ev-head"><span class="kicker">${tr('help.kicker')}</span><div class="big title-font">${tr('help.title')}</div></div>
+      <p>${tr('help.p1')}</p>
       <div class="legend-list">${leg}</div>
-      <p><b>Ohne Zurücklegen:</b> Jede Kugel verändert das Risiko. <b>Gier-Regel:</b> Jede goldene Kugel lässt ${setup.greed === 1 ? 'eine schwarze' : setup.greed + ' schwarze'} Kugel${setup.greed === 1 ? '' : 'n'} in die Urne fallen.</p>
-      <p><b>Profi-Modus:</b> Ohne Risikoanzeige und Erwartungswert, dafür <b>+25 %</b> auf eingekassierte Chips.</p>
-      <p>Nach jeder Runde siehst du die <b>Mathe-Linie</b> (Stopp, sobald der Erwartungswert der nächsten Ziehung negativ ist) und die <b>Glücks-Linie</b> (was beim Weiterziehen passiert wäre). Pech und Fehler sind zwei verschiedene Dinge!</p>
-      <p class="note">Tastatur: <kbd>Leertaste</kbd> ziehen · <kbd>K</kbd> einkassieren. Kein Echtgeld, keine Anmeldung.</p>
-      <button class="btn primary" id="btnClose">Los geht's!</button>`, 'help');
+      <p>${tr('help.greed', { g: greedTxt })}</p>
+      <p>${tr('help.pro')}</p>
+      <p>${tr('help.lines')}</p>
+      <p class="note">${tr('help.keys')}</p>
+      <button class="btn primary" id="btnClose">${tr('help.go')}</button>`, 'help');
     $('btnClose').onclick = () => { SFX.unlock(); SFX.click(); closeModal(); if (!save.settings.seenHelp) { save.settings.seenHelp = true; persist(); } };
   }
 
@@ -798,6 +806,7 @@
   };
   $('btnSound').onclick = () => { save.settings.sound = !save.settings.sound; SFX.enabled = save.settings.sound; persist(); SFX.unlock(); SFX.click(); renderHeader(); renderHud(); };
   $('btnHelp').onclick = () => { SFX.unlock(); SFX.click(); showHelp(); };
+  $('btnLang').onclick = () => { SFX.click(); I18N.setLang(I18N.other); };
   $('btnShop').onclick = () => { SFX.unlock(); SFX.click(); showCollection(); };
   $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal' && !$('btnNext')) closeModal(); });
   document.addEventListener('keydown', (e) => {
@@ -812,6 +821,8 @@
   document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
 
   // ---------- Start ----------
+  I18N.applyStatic();
+  document.body.dataset.debug = tr('debug');
   applyEquip();
   if (DEBUG_DATE) document.body.classList.add('debug');
   const ri = roundIndex();

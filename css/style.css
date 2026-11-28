@@ -75,6 +75,7 @@ button:disabled { cursor: default; }
   background: rgba(0,0,0,.25); font-size: 15px; font-weight: 700; color: var(--gold);
 }
 .ic:hover { background: rgba(245,197,24,.15); }
+.ic.lang { font-size: 11px; letter-spacing: .5px; }
 
 .modbar {
   display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 12px;
@@ -149,7 +150,7 @@ button:disabled { cursor: default; }
   background: linear-gradient(180deg, #7a5208, #c99a2e 40%, #6b4205);
   box-shadow: inset 0 3px 6px rgba(0,0,0,.5), 0 2px 0 rgba(255,230,150,.3);
 }
-.tray:empty::before { content: 'Messingschale – noch leer'; font-size: 11px; color: rgba(40,20,0,.7); align-self: center; padding: 0 6px; }
+.tray:empty::before { content: attr(data-empty); font-size: 11px; color: rgba(40,20,0,.7); align-self: center; padding: 0 6px; }
 .tb { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%; position: relative; box-shadow: 0 2px 3px rgba(0,0,0,.5); }
 .tb.pop { animation: pop .45s cubic-bezier(.2,1.8,.4,1); }
 .tb.shielded::after, .mini.shielded::after { content: '🛡'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; }
@@ -391,7 +392,7 @@ kbd { background: rgba(255,255,255,.12); border-radius: 4px; padding: 0 5px; fon
 @keyframes toastin { from { transform: translateY(-40px) scale(.9); opacity: 0; } }
 @keyframes toastout { to { transform: translateY(-30px); opacity: 0; } }
 
-body.debug::before { content: 'TESTDATUM – zählt nicht'; position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font-size: 11px; background: #000; color: #ff0; z-index: 80; }
+body.debug::before { content: attr(data-debug); position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font-size: 11px; background: #000; color: #ff0; z-index: 80; }
 
 @media (max-height: 700px) {
   .modbar span:not(.mod-ic) { display: none; }
